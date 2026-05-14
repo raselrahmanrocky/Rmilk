@@ -1,12 +1,4 @@
-# Rmilk Editor
-
-<div align="center">
-
-![Rmilk](https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6)
-
-**A powerful Markdown editor with live preview, LaTeX support, and DOCX export.**
-
-</div>
+# A Next.js powered Markdown editor with LaTeX, Mermaid diagrams, and DOCX export support.
 
 ## Features
 
