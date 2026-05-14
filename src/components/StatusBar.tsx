@@ -1,3 +1,5 @@
+'use client';
+
 interface StatusBarProps {
   characterCount: number;
   encoding?: string;

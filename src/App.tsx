@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Toolbar from './components/Toolbar';
 import StatusBar from './components/StatusBar';
