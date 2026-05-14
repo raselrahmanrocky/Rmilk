@@ -1,0 +1,6 @@
+{
+  "name": "Rmilk",
+  "description": "A high-performance dual-pane Markdown editor with live preview, LaTeX support, and export features.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
