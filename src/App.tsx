@@ -6,6 +6,7 @@ import StatusBar from './components/StatusBar';
 import MarkdownEditor from './components/MarkdownEditor';
 import MarkdownPreview from './components/MarkdownPreview';
 import { defaultMarkdown } from './lib/defaultContent';
+import { formatMarkdown } from './lib/markdownFormatter';
 
 export default function App() {
   const [content, setContent] = useState('');
@@ -18,9 +19,9 @@ export default function App() {
     setIsMounted(true);
     const saved = localStorage.getItem('nmilk-content');
     if (saved) {
-      setContent(saved);
+      setContent(formatMarkdown(saved));
     } else {
-      setContent(defaultMarkdown);
+      setContent(formatMarkdown(defaultMarkdown));
     }
   }, []);
 
@@ -39,8 +40,9 @@ export default function App() {
 
   const handleReset = useCallback(() => {
     if (confirm('Reset to default content?')) {
-      setContent(defaultMarkdown);
-      localStorage.setItem('nmilk-content', defaultMarkdown);
+      const formatted = formatMarkdown(defaultMarkdown);
+      setContent(formatted);
+      localStorage.setItem('nmilk-content', formatted);
     }
   }, []);
 
@@ -54,8 +56,8 @@ export default function App() {
   }, [content]);
 
   const handleUpload = useCallback((newContent: string) => {
-    setContent(newContent);
-    localStorage.setItem('nmilk-content', newContent);
+    setContent(formatMarkdown(newContent));
+    localStorage.setItem('nmilk-content', formatMarkdown(newContent));
   }, []);
 
   const handleSave = useCallback(() => {
