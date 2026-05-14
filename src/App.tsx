@@ -49,7 +49,6 @@ export default function App() {
   const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(content);
-      // We'll use a silent success or maybe just rely on the user seeing it works
     } catch (err) {
       console.error('Failed to copy:', err);
     }
@@ -75,6 +74,34 @@ export default function App() {
   const handleDownload = useCallback(() => {
     handleSave();
   }, [handleSave]);
+
+  const handleExportDocx = useCallback(async () => {
+    try {
+      const response = await fetch('/api/export/docx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ markdown: content, filename: 'document.docx' })
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.details || data.error || 'Failed to export DOCX');
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'document.docx';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Export failed:', error);
+      alert(error instanceof Error ? error.message : 'Failed to export DOCX. Please try again.');
+    }
+  }, [content]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -116,6 +143,7 @@ export default function App() {
         onUpload={handleUpload}
         onSave={handleSave}
         onDownload={handleDownload}
+        onExportDocx={handleExportDocx}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         fileInputRef={fileInputRef}

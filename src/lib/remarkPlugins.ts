@@ -2,85 +2,9 @@ import { visit } from 'unist-util-visit';
 
 export function remarkParagraphLines() {
   return (tree: any) => {
-    const newNodes: any[] = [];
-    let currentParagraph: any[] = [];
-
-    const flushParagraph = () => {
-      if (currentParagraph.length > 0) {
-        newNodes.push({
-          type: 'paragraph',
-          children: currentParagraph
-        });
-        currentParagraph = [];
-      }
-    };
-
-    const processTextNode = (node: any) => {
-      const text = node.value;
-
-      if (!text.includes('\n')) {
-        currentParagraph.push(node);
-        return;
-      }
-
-      const lines = text.split('\n');
-      const processedParts: any[] = [];
-
-      lines.forEach((line: string, i: number) => {
-        if (line === '') {
-          processedParts.push({ type: 'text', value: ' ' });
-        } else {
-          processedParts.push({ type: 'text', value: line });
-        }
-      });
-
-      const normalizedParts: any[] = [];
-      let lastWasBr = false;
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-
-        if (line === '') {
-          if (!lastWasBr && normalizedParts.length > 0) {
-            normalizedParts.push({ type: 'break', value: 'empty' });
-            lastWasBr = true;
-          }
-        } else {
-          normalizedParts.push({ type: 'text', value: line });
-          if (i < lines.length - 1) {
-            normalizedParts.push({ type: 'break', value: 'line' });
-            lastWasBr = true;
-          }
-        }
-      }
-
-      normalizedParts.forEach(part => {
-        if (part.type === 'break') {
-          if (part.value === 'empty') {
-            flushParagraph();
-            newNodes.push({
-              type: 'html',
-              value: '<span class="blank-line"></span>'
-            });
-          } else {
-            newNodes.push({
-              type: 'html',
-              value: '<br>'
-            });
-          }
-        } else {
-          currentParagraph.push({
-            type: 'text',
-            value: part.value
-          });
-        }
-      });
-    };
-
     visit(tree, 'root', (node: any) => {
       const children = node.children || [];
       const newChildren: any[] = [];
-      let buffer: any[] = [];
 
       children.forEach((child: any) => {
         if (child.type === 'paragraph') {
@@ -89,10 +13,7 @@ export function remarkParagraphLines() {
             .join('');
 
           if (textContent.includes('\n\n')) {
-            if (buffer.length > 0) {
-              newChildren.push(...buffer);
-              buffer = [];
-            }
+            let buffer: any[] = [];
 
             child.children.forEach((c: any) => {
               if (c.type === 'text' && c.value.includes('\n\n')) {
@@ -100,7 +21,6 @@ export function remarkParagraphLines() {
 
                 parts.forEach((part: string) => {
                   if (part.match(/\n\n+/)) {
-                    const emptyLines = (part.match(/\n/g) || []).length;
                     if (buffer.length > 0) {
                       newChildren.push({
                         type: 'paragraph',
@@ -109,10 +29,11 @@ export function remarkParagraphLines() {
                       buffer = [];
                     }
 
-                    for (let j = 0; j < Math.min(emptyLines, 3); j++) {
+                    const emptyCount = (part.match(/\n/g) || []).length;
+                    for (let j = 0; j < Math.min(emptyCount, 3); j++) {
                       newChildren.push({
                         type: 'html',
-                        value: '<span class="blank-line"></span>'
+                        value: '<span style="display: block; height: 1.5em;"></span>'
                       });
                     }
                   } else if (part.includes('\n')) {
@@ -121,7 +42,7 @@ export function remarkParagraphLines() {
                       if (line === '') {
                         newChildren.push({
                           type: 'html',
-                          value: '<span class="blank-line"></span>'
+                          value: '<br>'
                         });
                       } else {
                         buffer.push({ type: 'text', value: line });
@@ -144,7 +65,7 @@ export function remarkParagraphLines() {
                   if (line === '') {
                     newChildren.push({
                       type: 'html',
-                      value: '<span class="blank-line"></span>'
+                      value: '<br>'
                     });
                   } else {
                     buffer.push({ type: 'text', value: line });
@@ -167,74 +88,50 @@ export function remarkParagraphLines() {
                 type: 'paragraph',
                 children: buffer
               });
-              buffer = [];
             }
-          } else {
-            if (buffer.length > 0) {
-              newChildren.push(...buffer);
-              buffer = [];
-            }
+          } else if (textContent.includes('\n')) {
+            let buffer: any[] = [];
 
-            const newParagraphChildren: any[] = [];
             child.children.forEach((c: any) => {
               if (c.type === 'text' && c.value.includes('\n')) {
                 const lines = c.value.split('\n');
                 lines.forEach((line: string, lineIdx: number) => {
-                  if (line === '') {
-                    newChildren.push({
-                      type: 'html',
-                      value: '<span class="blank-line"></span>'
-                    });
-                  } else {
-                    newParagraphChildren.push({ type: 'text', value: line });
+                  if (line !== '') {
+                    buffer.push({ type: 'text', value: line });
                   }
 
-                  if (lineIdx < lines.length - 1 && line !== '') {
-                    newChildren.push({
-                      type: 'html',
-                      value: '<br>'
-                    });
+                  if (lineIdx < lines.length - 1) {
+                    if (line === '') {
+                      newChildren.push({
+                        type: 'html',
+                        value: '<br>'
+                      });
+                    } else {
+                      newChildren.push({
+                        type: 'html',
+                        value: '<br>'
+                      });
+                    }
                   }
                 });
               } else {
-                newParagraphChildren.push(c);
+                buffer.push(c);
               }
             });
 
-            if (newParagraphChildren.length > 0) {
+            if (buffer.length > 0) {
               newChildren.push({
                 type: 'paragraph',
-                children: newParagraphChildren
+                children: buffer
               });
             }
+          } else {
+            newChildren.push(child);
           }
-        } else if (child.type === 'html' && child.value === '<span class="blank-line"></span>') {
-          if (buffer.length > 0) {
-            newChildren.push({
-              type: 'paragraph',
-              children: buffer
-            });
-            buffer = [];
-          }
-          newChildren.push(child);
         } else {
-          if (buffer.length > 0) {
-            newChildren.push({
-              type: 'paragraph',
-              children: buffer
-            });
-            buffer = [];
-          }
           newChildren.push(child);
         }
       });
-
-      if (buffer.length > 0) {
-        newChildren.push({
-          type: 'paragraph',
-          children: buffer
-        });
-      }
 
       node.children = newChildren;
     });
@@ -263,6 +160,32 @@ export function remarkBold() {
           type: 'html',
           value: `<strong>${innerText.join('')}</strong>`
         });
+      }
+    });
+  };
+}
+
+export function remarkSoftBreakToBr() {
+  return (tree: any) => {
+    visit(tree, 'text', (node: any, index: any, parent: any) => {
+      if (index !== undefined && parent && node.value.includes('\n')) {
+        const parts = node.value.split(/(\n)/);
+        const newNodes: any[] = [];
+
+        parts.forEach((part: string) => {
+          if (part === '\n') {
+            newNodes.push({
+              type: 'html',
+              value: '<br>'
+            });
+          } else {
+            newNodes.push({ type: 'text', value: part });
+          }
+        });
+
+        if (newNodes.length > 0) {
+          parent.children.splice(index, 1, ...newNodes);
+        }
       }
     });
   };

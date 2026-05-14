@@ -9,6 +9,7 @@ import {
   Save,
   Maximize2,
   Minimize2,
+  FileText,
 } from 'lucide-react';
 
 interface ToolbarProps {
@@ -18,6 +19,7 @@ interface ToolbarProps {
   onUpload: (content: string) => void;
   onSave: () => void;
   onDownload: () => void;
+  onExportDocx: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -30,6 +32,7 @@ export default function Toolbar({
   onUpload,
   onSave,
   onDownload,
+  onExportDocx,
   isFullscreen,
   onToggleFullscreen,
   fileInputRef,
@@ -109,6 +112,14 @@ export default function Toolbar({
         title="Download Markdown"
       >
         <Download size={18} />
+      </button>
+
+      <button
+        onClick={onExportDocx}
+        className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded transition-colors"
+        title="Export to DOCX"
+      >
+        <FileText size={18} />
       </button>
 
       <div className="w-px h-6 bg-gray-700 mx-1" />
